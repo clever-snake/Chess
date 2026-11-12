@@ -1,4 +1,4 @@
-from board import create_board
+from board import create_board, piece_moves
 import pygame
 
 WIDTH = 640
@@ -7,7 +7,8 @@ SQUARE_SIZE = 80
 
 DARK = (108,57,42)
 LIGHT = (228,170,126)
-
+CLICKED = (149,209,123)
+MOVE_COLOR = (85,180,228)
 WHITE_PIECE = (255,255,255)
 BLACK_PIECE = (0,0,0)
 
@@ -50,15 +51,39 @@ font = pygame.font.SysFont(None,60)
 
 board = create_board();
 
+selected = None
+
+moves = []
+
 while running:
-    
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            row = event.pos[1]//SQUARE_SIZE
+            col = event.pos[0]//SQUARE_SIZE
+            if selected is None:
+                selected = (row,col)
+                moves = piece_moves(board,row,col)
+            else:
+                start_row,start_col = selected
+                if (row,col) in moves:
+                    board[row][col] = board[start_row][start_col]
+                    board[start_row][start_col]=None
+                selected = None
+                moves=[]
+
+
+    
     screen.fill((7,3,12))
     draw_board(screen)
+    if selected is not None:
+        pygame.draw.rect(screen,CLICKED,(selected[1]*SQUARE_SIZE,selected[0]*SQUARE_SIZE,SQUARE_SIZE,SQUARE_SIZE))
+    for r,c in moves:
+        pygame.draw.rect(screen,MOVE_COLOR,(c*SQUARE_SIZE,r*SQUARE_SIZE,SQUARE_SIZE,SQUARE_SIZE))
     draw_pieces(screen,board,font)
     pygame.display.flip()
+
     clock.tick(60)
 
 pygame.quit()
