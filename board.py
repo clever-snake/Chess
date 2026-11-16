@@ -1,3 +1,5 @@
+import copy
+
 ROOK_DIRECTIONS = [(1, 0), (-1, 0), (0, 1), (0, -1)]
 BISHOP_DIRECTIONS = [(1, 1), (-1, 1), (1, -1), (-1, -1)]
 QUEEN_DIRECTIONS = ROOK_DIRECTIONS + BISHOP_DIRECTIONS
@@ -93,6 +95,37 @@ def is_available(board,row,col,enemy):
         elif board[row][col][0] == enemy:
             available.append((row,col))
     return available
+
+def find_king(board,color):
+    for row in range(8):
+        for col in range(8):
+            if board[row][col] is not None:
+                if board[row][col][0]==color and board[row][col][1]=="K":
+                    return (row,col)
+
+def is_in_check(board,color):
+    moves = []
+    king_pos = find_king(board,color)
+    for row in range(8):
+        for col in range(8):
+            if board[row][col]is not None:
+                if board[row][col][0]!=color:
+                    moves += piece_moves(board,row,col)
+                    if king_pos in moves:
+                        return True
+    return False
+
+def legal_moves(board,row,col):
+    leg_moves = []
+    moves = piece_moves(board,row,col)
+    color = board[row][col][0]
+    for move in moves:
+        new_board=copy.deepcopy(board)
+        new_board[move[0]][move[1]] = new_board[row][col]
+        new_board[row][col] = None
+        if not is_in_check(new_board,color):
+            leg_moves.append(move)
+    return leg_moves
 
 if __name__ == "__main__":
     board = create_board()

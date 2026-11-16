@@ -1,4 +1,4 @@
-from board import create_board, piece_moves
+from board import create_board, legal_moves
 import pygame
 
 WIDTH = 640
@@ -28,7 +28,6 @@ def draw_pieces(screen,board,font):
                 screen.blit(text,text_rect)
 
 def draw_board(screen):
-
     for row in range(8):
         for col in range(8):
             if (row+col)%2==0:
@@ -36,7 +35,16 @@ def draw_board(screen):
             else:
                 pygame.draw.rect(screen,DARK,(col*SQUARE_SIZE,row*SQUARE_SIZE,SQUARE_SIZE,SQUARE_SIZE))
 
+def draw_coordinates(screen, small_font):
+    for i in range(8):
+        number_color = DARK if i % 2 == 0 else LIGHT
+        number = small_font.render(str(8 - i), True, number_color)
+        screen.blit(number, (4, i * SQUARE_SIZE + 4))
 
+        letter_color = DARK if i % 2 == 1 else LIGHT
+        letter = small_font.render("ABCDEFGH"[i], True, letter_color)
+        rect = letter.get_rect(bottomright=((i + 1) * SQUARE_SIZE - 4, HEIGHT - 4))
+        screen.blit(letter, rect)
 
 pygame.init()
 
@@ -48,6 +56,7 @@ clock = pygame.time.Clock()
 running = True
 
 font = pygame.font.SysFont(None,60)
+small_font = pygame.font.SysFont(None, 22)
 
 board = create_board();
 
@@ -55,6 +64,7 @@ selected = None
 
 moves = []
 
+turn ="w"
 while running:
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
@@ -63,13 +73,18 @@ while running:
             row = event.pos[1]//SQUARE_SIZE
             col = event.pos[0]//SQUARE_SIZE
             if selected is None:
-                selected = (row,col)
-                moves = piece_moves(board,row,col)
+                if board[row][col] is not None and board[row][col][0]==turn:
+                    selected = (row,col)
+                    moves = legal_moves(board,row,col)
             else:
                 start_row,start_col = selected
                 if (row,col) in moves:
                     board[row][col] = board[start_row][start_col]
                     board[start_row][start_col]=None
+                    if turn=="w":
+                        turn ="b"
+                    else:
+                        turn ="w"
                 selected = None
                 moves=[]
 
@@ -82,6 +97,7 @@ while running:
     for r,c in moves:
         pygame.draw.rect(screen,MOVE_COLOR,(c*SQUARE_SIZE,r*SQUARE_SIZE,SQUARE_SIZE,SQUARE_SIZE))
     draw_pieces(screen,board,font)
+    draw_coordinates(screen, small_font)
     pygame.display.flip()
 
     clock.tick(60)
