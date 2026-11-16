@@ -1,4 +1,4 @@
-from board import create_board, legal_moves
+from board import create_board, legal_moves, game_status
 import pygame
 
 WIDTH = 640
@@ -46,6 +46,14 @@ def draw_coordinates(screen, small_font):
         rect = letter.get_rect(bottomright=((i + 1) * SQUARE_SIZE - 4, HEIGHT - 4))
         screen.blit(letter, rect)
 
+def draw_result(screen, font, text):
+    banner = pygame.Surface((WIDTH, 100))
+    banner.set_alpha(200)
+    banner.fill((0, 0, 0))
+    screen.blit(banner, (0, HEIGHT // 2 - 50))
+    label = font.render(text, True, (255, 255, 255))
+    screen.blit(label, label.get_rect(center=(WIDTH // 2, HEIGHT // 2)))
+
 pygame.init()
 
 screen = pygame.display.set_mode((WIDTH,HEIGHT))
@@ -58,18 +66,20 @@ running = True
 font = pygame.font.SysFont(None,60)
 small_font = pygame.font.SysFont(None, 22)
 
-board = create_board();
+board = create_board()
 
 selected = None
 
 moves = []
-
+game_over = False
+result_text = ""
 turn ="w"
+
 while running:
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
-        if event.type == pygame.MOUSEBUTTONDOWN:
+        if event.type == pygame.MOUSEBUTTONDOWN and game_over==False:
             row = event.pos[1]//SQUARE_SIZE
             col = event.pos[0]//SQUARE_SIZE
             if selected is None:
@@ -81,10 +91,22 @@ while running:
                 if (row,col) in moves:
                     board[row][col] = board[start_row][start_col]
                     board[start_row][start_col]=None
+                    if board[row][col][1]=="P" and (row == 7 or row==0):
+                        board[row][col] = board[row][col][0] + "Q"
                     if turn=="w":
                         turn ="b"
                     else:
                         turn ="w"
+                    status = game_status(board,turn)
+                    if status=="Checkmate":
+                        if turn=="b":
+                            result_text = status + " - White wins."
+                        else:
+                            result_text = status + " - Black wins."
+                        game_over = True
+                    elif status=="Stalemate":
+                        result_text = status + " - Draw."
+                        game_over = True
                 selected = None
                 moves=[]
 
@@ -98,6 +120,8 @@ while running:
         pygame.draw.rect(screen,MOVE_COLOR,(c*SQUARE_SIZE,r*SQUARE_SIZE,SQUARE_SIZE,SQUARE_SIZE))
     draw_pieces(screen,board,font)
     draw_coordinates(screen, small_font)
+    if game_over:
+        draw_result(screen,font,result_text)
     pygame.display.flip()
 
     clock.tick(60)

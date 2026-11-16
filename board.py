@@ -127,6 +127,21 @@ def legal_moves(board,row,col):
             leg_moves.append(move)
     return leg_moves
 
+def has_legal_moves(board,color):
+    for row in range(8):
+        for col in range(8):
+            if board[row][col] is not None and board[row][col][0]==color:
+                if legal_moves(board,row,col):
+                    return True
+    return False
+
+def game_status(board,color):
+    if has_legal_moves(board,color):
+        return "Playing"
+    if is_in_check(board,color):
+        return "Checkmate"
+    return "Stalemate"
+
 if __name__ == "__main__":
     board = create_board()
     for row in board:
