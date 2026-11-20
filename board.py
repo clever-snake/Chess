@@ -1,5 +1,7 @@
 import copy
 
+VALUES = {"P":1,"N":3,"B":3,"R":5,"Q":9,"K":0}
+
 ROOK_DIRECTIONS = [(1, 0), (-1, 0), (0, 1), (0, -1)]
 BISHOP_DIRECTIONS = [(1, 1), (-1, 1), (1, -1), (-1, -1)]
 QUEEN_DIRECTIONS = ROOK_DIRECTIONS + BISHOP_DIRECTIONS
@@ -141,6 +143,90 @@ def game_status(board,color):
     if is_in_check(board,color):
         return "Checkmate"
     return "Stalemate"
+
+def all_legal_moves(board,color):
+    result = []
+    for row in range(8):
+        for col in range(8):
+            if board[row][col] is not None and board[row][col][0]==color:
+                for move in legal_moves(board,row,col):
+                    result.append(((row,col),move))
+    return result
+
+def make_move(board,start,end):
+    start_row,start_col=start
+    end_row,end_col=end
+    board[end_row][end_col] = board[start_row][start_col]
+    board[start_row][start_col] = None
+    if board[end_row][end_col][1]=="P" and (end_row == 7 or end_row==0):
+        board[end_row][end_col] = board[end_row][end_col][0] + "Q"
+
+def evaluate_board(board):
+    total =0
+    for row in range(8):
+        for col in range(8):
+            if board[row][col]is not None:
+                val = VALUES[board[row][col][1]]
+                if board[row][col][0]=="w":
+                    total+= val
+                else:
+                    total -= val
+    return total
+
+def best_move(board,depth,color):
+    if color=="b":
+        opponent = "w"
+        sign =-1
+    else:
+        opponent = "b"
+        sign =1
+    bestmove =None
+    moves = all_legal_moves(board,color)
+    bestscore = float("-inf")
+    for start,end in moves:
+        copy_board = copy.deepcopy(board)
+        make_move(copy_board,start,end)
+        score = minimax(copy_board,depth-1,opponent)
+        if score*sign> bestscore:
+            bestscore =score*sign
+            bestmove = (start,end)
+    return bestmove
+
+def minimax(board,depth,color):
+    
+    if depth==0:
+        return evaluate_board(board)
+        
+    if color =="w":
+        best = float("-inf")
+        moves = all_legal_moves(board,color)
+        if not moves:
+            status = game_status(board,color)
+            if status == "Checkmate":
+                return -1000
+            elif status == "Stalemate":
+                return 0
+        for start,end in moves:
+            copy_board = copy.deepcopy(board)
+            make_move(copy_board,start,end)
+            score = minimax(copy_board,depth-1,"b")
+            best = max(best,score)
+    else:
+        best = float("inf")
+        moves = all_legal_moves(board,color)
+        if not moves:
+            status = game_status(board,color)
+            if status == "Checkmate":
+                return 1000
+            elif status == "Stalemate":
+                return 0
+        for start,end in moves:
+            copy_board = copy.deepcopy(board)
+            make_move(copy_board,start,end)
+            score = minimax(copy_board,depth-1,"w")
+            best = min(best,score)
+    return best
+        
 
 if __name__ == "__main__":
     board = create_board()

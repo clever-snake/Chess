@@ -1,4 +1,5 @@
-from board import create_board, legal_moves, game_status
+from board import create_board, legal_moves, game_status, best_move,make_move,all_legal_moves
+import random
 import pygame
 
 WIDTH = 640
@@ -54,6 +55,27 @@ def draw_result(screen, font, text):
     label = font.render(text, True, (255, 255, 255))
     screen.blit(label, label.get_rect(center=(WIDTH // 2, HEIGHT // 2)))
 
+def turn_switch(board,turn):
+    game_over=False
+    result_text = ""
+
+    if turn =="w":
+        turn ="b"
+    else:
+        turn = "w"
+    status = game_status(board,turn)
+    if status=="Checkmate":
+        if turn=="b":
+            result_text = status + " - White wins."
+        else:
+            result_text = status + " - Black wins."
+        game_over = True
+    elif status=="Stalemate":
+        result_text = status + " - Draw."
+        game_over = True
+
+    return turn,game_over,status,result_text
+
 pygame.init()
 
 screen = pygame.display.set_mode((WIDTH,HEIGHT))
@@ -76,10 +98,16 @@ result_text = ""
 turn ="w"
 
 while running:
+    if turn =="b" and not game_over:
+        leg_moves = all_legal_moves(board,"b")
+        start,end = best_move(board,3,turn)
+        make_move(board,start,end)
+        turn,game_over,status,result_text = turn_switch(board,turn)
+        
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
-        if event.type == pygame.MOUSEBUTTONDOWN and game_over==False:
+        if event.type == pygame.MOUSEBUTTONDOWN and game_over==False and turn=="w":
             row = event.pos[1]//SQUARE_SIZE
             col = event.pos[0]//SQUARE_SIZE
             if selected is None:
@@ -89,24 +117,8 @@ while running:
             else:
                 start_row,start_col = selected
                 if (row,col) in moves:
-                    board[row][col] = board[start_row][start_col]
-                    board[start_row][start_col]=None
-                    if board[row][col][1]=="P" and (row == 7 or row==0):
-                        board[row][col] = board[row][col][0] + "Q"
-                    if turn=="w":
-                        turn ="b"
-                    else:
-                        turn ="w"
-                    status = game_status(board,turn)
-                    if status=="Checkmate":
-                        if turn=="b":
-                            result_text = status + " - White wins."
-                        else:
-                            result_text = status + " - Black wins."
-                        game_over = True
-                    elif status=="Stalemate":
-                        result_text = status + " - Draw."
-                        game_over = True
+                    make_move(board,selected,(row,col))
+                    turn,game_over,status,result_text = turn_switch(board,turn)
                 selected = None
                 moves=[]
 
