@@ -186,13 +186,13 @@ def best_move(board,depth,color):
     for start,end in moves:
         copy_board = copy.deepcopy(board)
         make_move(copy_board,start,end)
-        score = minimax(copy_board,depth-1,opponent)
+        score = minimax(copy_board,depth-1,opponent,float("-inf"),float("inf"))
         if score*sign> bestscore:
             bestscore =score*sign
             bestmove = (start,end)
     return bestmove
 
-def minimax(board,depth,color):
+def minimax(board,depth,color,alpha,beta):
     
     if depth==0:
         return evaluate_board(board)
@@ -209,8 +209,11 @@ def minimax(board,depth,color):
         for start,end in moves:
             copy_board = copy.deepcopy(board)
             make_move(copy_board,start,end)
-            score = minimax(copy_board,depth-1,"b")
+            score = minimax(copy_board,depth-1,"b",alpha,beta)
             best = max(best,score)
+            alpha = max(alpha,best)
+            if(beta<=alpha):
+                break
     else:
         best = float("inf")
         moves = all_legal_moves(board,color)
@@ -223,8 +226,11 @@ def minimax(board,depth,color):
         for start,end in moves:
             copy_board = copy.deepcopy(board)
             make_move(copy_board,start,end)
-            score = minimax(copy_board,depth-1,"w")
+            score = minimax(copy_board,depth-1,"w",alpha,beta)
             best = min(best,score)
+            beta = min(beta,best)
+            if(beta<=alpha):
+                break
     return best
         
 
